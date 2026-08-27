@@ -1205,6 +1205,8 @@
       'C4 Energy Run Club',       // one-off
       'Hyrox Recovery Pass'       // a pass, not a class
     ];
+    const EXCLUDE_SET = new Set(EXCLUDE_CLASSES.map(n => n.toLowerCase()));
+    function isExcludedClass(name) { return EXCLUDE_SET.has((name || '').toLowerCase()); }
 
     // WodBoard exports the same class under inconsistent casing; merge those identities
     // or the dashboard reads them as separate classes forever.
@@ -1231,20 +1233,30 @@
       'Kick Boxing Camp w/Max Performance','UNBEATABLE Events','HYROX x Wattbike AirPro',
       'Turf Games Style','Sunday Service'];
     const STUDIO_ROUTINE = ['Mat Pilates (Dynamic)','Mat Pilates (Classical)',
-      'Yoga - Dynamic Flow Vinyasa','Yoga - Slow Flow Vinyasa','Morning Yoga Flow'];
+      'Yoga - Dynamic Flow Vinyasa','Yoga - Slow Flow Vinyasa','Morning Yoga Flow','Sculpt'];
     const STUDIO_EVENT = ['PILATES X BON CHARGE','YOGA X BON CHARGE'];
     const OFFSITE_CLASSES = ['ONE LDN RUN CLUB','Cadence X ONE LDN Run Club'];
 
+    // Matched case-insensitively: WodBoard spells the same class inconsistently between
+    // exports ('HYROX - PEAK' vs 'Hyrox - Peak'), and an exact match drops the unrecognised
+    // spelling out of both area rows with no error.
+    const lowerSet = names => new Set(names.map(n => n.toLowerCase()));
+    const PLAYGROUND_SET = lowerSet([...PLAYGROUND_ROUTINE, ...PLAYGROUND_EVENT]);
+    const STUDIO_SET     = lowerSet([...STUDIO_ROUTINE, ...STUDIO_EVENT]);
+    const OFFSITE_SET    = lowerSet(OFFSITE_CLASSES);
+    const ROUTINE_SET    = lowerSet([...PLAYGROUND_ROUTINE, ...STUDIO_ROUTINE]);
+
     function classArea(name) {
-      if (PLAYGROUND_ROUTINE.includes(name) || PLAYGROUND_EVENT.includes(name)) return AREA_PLAYGROUND;
-      if (STUDIO_ROUTINE.includes(name)     || STUDIO_EVENT.includes(name))     return AREA_STUDIO;
-      if (OFFSITE_CLASSES.includes(name))                                       return AREA_OFFSITE;
+      const k = (name || '').toLowerCase();
+      if (PLAYGROUND_SET.has(k)) return AREA_PLAYGROUND;
+      if (STUDIO_SET.has(k))     return AREA_STUDIO;
+      if (OFFSITE_SET.has(k))    return AREA_OFFSITE;
       return '';
     }
     // Events and short courses are held apart from the weekly timetable: they fill far better
     // than routine classes, so folding them in flatters the timetable's own numbers.
     function isRoutineClass(name) {
-      return PLAYGROUND_ROUTINE.includes(name) || STUDIO_ROUTINE.includes(name);
+      return ROUTINE_SET.has((name || '').toLowerCase());
     }
 
     // Headcount targets, set independently per area. 13 is 72% of an 18-cap Playground class,
@@ -1334,7 +1346,7 @@
     function normaliseSessionRows(rows) {
       return rows.reduce((out, r) => {
         const className = normaliseClassName(r.Class);
-        if (!className || EXCLUDE_CLASSES.includes(className)) return out;
+        if (!className || isExcludedClass(className)) return out;
         const capacity = parseInt(r.Capacity) || 0;
         if (capacity <= 0) return out;
         const startTime = (r['Start time'] || '').trim();
@@ -1366,7 +1378,7 @@
       const results = [];
       for (const r of rows) {
         const className = normaliseClassName(r['Class']);
-        if (!className || EXCLUDE_CLASSES.includes(className)) continue;
+        if (!className || isExcludedClass(className)) continue;
         const startTime = (r['Start time'] || '').trim();
         if (!startTime) continue;
         const capacity  = parseInt(r['Capacity'])  || 0;
@@ -1481,7 +1493,7 @@
         // migration and no risk of duplicating rows against the unique constraint.
         return allRecords.reduce((out, r) => {
           const className = normaliseClassName(r.class_name);
-          if (!className || EXCLUDE_CLASSES.includes(className)) return out;
+          if (!className || isExcludedClass(className)) return out;
           if (!(r.capacity > 0)) return out;
           const startTime = isoToStartTime(r.start_time);
           const t = deriveTimeFields(startTime);

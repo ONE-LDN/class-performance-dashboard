@@ -1,6 +1,6 @@
 # Class Performance Dashboard — System Document
 
-> Last updated: 2026-07-29
+> Last updated: 2026-08-27
 
 ---
 
@@ -189,6 +189,12 @@ lists: `PLAYGROUND_ROUTINE`, `PLAYGROUND_EVENT`, `STUDIO_ROUTINE`, `STUDIO_EVENT
 
 - `classArea(name)` → `'The Playground'` | `'The Studio'` | `'Off-site'` | `''`
 - `isRoutineClass(name)` → `false` for events and short courses
+
+Both match **case-insensitively**: the lists are flattened once into lower-cased `Set`s
+(`PLAYGROUND_SET`, `STUDIO_SET`, `OFFSITE_SET`, `ROUTINE_SET`) and lookups lower-case the name.
+WodBoard spells the same class differently between exports (`HYROX - PEAK` vs `Hyrox - Peak`),
+and under the old exact match the unrecognised spelling dropped out of both area rows with no
+error. `EXCLUDE_CLASSES` is matched the same way, via `isExcludedClass(name)`.
 
 **Events are held apart from the routine timetable** because they fill far better than weekly
 classes — folding them in flatters the timetable's own numbers.
@@ -530,7 +536,9 @@ Two known weaknesses in this palette, both mitigated rather than fixed:
   targets of 13 (Playground) and 10 (Studio) are not configurable via the UI.
 - **Area map is hardcoded:** the export has no room field, so `classArea()` depends on maintained
   class-name lists. A new or renamed class shows in the "unmapped" notice until it is added. This
-  is the assumption most likely to go stale.
+  is the assumption most likely to go stale. Casing no longer matters (the lookup is
+  case-insensitive), but a genuinely new name — `Sculpt`, added for the September 2026
+  timetable — still has to be added by hand.
 - **Two classes can never hit their headcount target:** Weightlifting (capacity 10) and Built
   (capacity 12) cannot reach the Playground target of 13. Accepted deliberately — a single
   headcount target is a different percentage in every capacity tier, and the Playground spans
